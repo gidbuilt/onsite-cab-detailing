@@ -29,6 +29,23 @@ export function dueDateForTerms(invoiceDate: string, terms: PaymentTerms) {
   return date.toISOString().slice(0, 10);
 }
 
+export const ETRANSFER_EMAIL = "rhiannonb5nz@gmail.com";
+export const DEFAULT_INVOICE_NOTES = `Payment options: direct deposit, or E-transfers can be sent to ${ETRANSFER_EMAIL}.`;
+
+const LEGACY_INVOICE_NOTES = [
+  `E-transfers can be sent to ${ETRANSFER_EMAIL}`,
+  `E-transfers can be sent to ${ETRANSFER_EMAIL}.`,
+  "Payment due upon completion unless otherwise arranged.",
+];
+
+export function invoiceNotesOrDefault(notes: string | undefined) {
+  const trimmed = notes?.trim() ?? "";
+  if (!trimmed || LEGACY_INVOICE_NOTES.includes(trimmed)) {
+    return DEFAULT_INVOICE_NOTES;
+  }
+  return notes ?? DEFAULT_INVOICE_NOTES;
+}
+
 export function normalizeInvoice(invoice: Invoice): Invoice {
   return {
     ...invoice,
@@ -36,7 +53,7 @@ export function normalizeInvoice(invoice: Invoice): Invoice {
     machineId: invoice.machineId ?? "",
     paymentTerms: invoice.paymentTerms ?? "due_on_receipt",
     lines: Array.isArray(invoice.lines) ? invoice.lines : [],
-    notes: invoice.notes ?? "",
+    notes: invoiceNotesOrDefault(invoice.notes),
   };
 }
 

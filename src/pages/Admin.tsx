@@ -4,8 +4,10 @@ import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 import { isAdminAuthed, loginAdmin, logoutAdmin } from "../lib/auth";
 import {
+  DEFAULT_INVOICE_NOTES,
   dueDateForTerms,
   formatMoney,
+  invoiceNotesOrDefault,
   invoiceTotal,
   mergeMissingDefaultAddOns,
   nextInvoiceNumber,
@@ -27,9 +29,6 @@ import { syncStatusLabel } from "../lib/cloudConfig";
 import { useAppData, useCloudSync } from "../lib/useAppData";
 
 type Tab = "packages" | "addons" | "customers" | "invoices";
-
-const ETRANSFER_EMAIL = "rhiannonb5nz@gmail.com";
-const DEFAULT_INVOICE_NOTES = `E-transfers can be sent to ${ETRANSFER_EMAIL}`;
 
 function packageLinePrices(pkg: ServicePackage): Pick<
   InvoiceLine,
@@ -1234,7 +1233,7 @@ function InvoicesPanel({
                 onClick={() =>
                   setDraft({
                     ...normalizeInvoice(invoice),
-                    notes: invoice.notes || DEFAULT_INVOICE_NOTES,
+                    notes: invoiceNotesOrDefault(invoice.notes),
                   })
                 }
               >
@@ -1293,7 +1292,7 @@ function InvoicesPanel({
                     onClick={() =>
                       setDraft({
                         ...normalizeInvoice(invoice),
-                        notes: invoice.notes || DEFAULT_INVOICE_NOTES,
+                        notes: invoiceNotesOrDefault(invoice.notes),
                       })
                     }
                   >
@@ -1320,7 +1319,7 @@ function InvoicesPanel({
 
       {printInvoice ? (
         <InvoicePrint
-          invoice={printInvoice}
+          invoice={normalizeInvoice(printInvoice)}
           onClose={() => setPrintId(null)}
         />
       ) : null}
