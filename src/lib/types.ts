@@ -42,6 +42,12 @@ export type InvoiceLine = {
 
 export type InvoiceStatus = "draft" | "sent" | "paid";
 
+export type PaymentTerms =
+  | "due_on_receipt"
+  | "net_15"
+  | "net_30"
+  | "net_60";
+
 export type Invoice = {
   id: string;
   number: string;
@@ -54,6 +60,7 @@ export type Invoice = {
   lines: InvoiceLine[];
   notes: string;
   status: InvoiceStatus;
+  paymentTerms: PaymentTerms;
   createdAt: string;
   dueDate: string;
 };

@@ -8,7 +8,12 @@ import {
   type Unsubscribe,
 } from "firebase/firestore";
 import { isCloudConfigured } from "./cloudConfig";
-import { emptyData, mergeMissingDefaultAddOns, type AppData } from "./store";
+import {
+  emptyData,
+  mergeMissingDefaultAddOns,
+  normalizeInvoice,
+  type AppData,
+} from "./store";
 
 /** Single shared admin document in Firestore. */
 const DOC_PATH = { collection: "admin", id: "appData" } as const;
@@ -81,10 +86,7 @@ export function normalizeCloudData(
       raw.addOns.length > 0 ? raw.addOns : base.addOns,
     ),
     customers: raw.customers,
-    invoices: raw.invoices.map((invoice) => ({
-      ...invoice,
-      poNumber: invoice.poNumber ?? "",
-    })),
+    invoices: raw.invoices.map((invoice) => normalizeInvoice(invoice)),
   };
 }
 

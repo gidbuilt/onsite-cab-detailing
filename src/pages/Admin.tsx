@@ -4,10 +4,14 @@ import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 import { isAdminAuthed, loginAdmin, logoutAdmin } from "../lib/auth";
 import {
+  dueDateForTerms,
   formatMoney,
   invoiceTotal,
   mergeMissingDefaultAddOns,
   nextInvoiceNumber,
+  normalizeInvoice,
+  PAYMENT_TERMS_OPTIONS,
+  paymentTermsLabel,
   uid,
   type AppData,
 } from "../lib/store";
@@ -16,6 +20,7 @@ import type {
   Customer,
   Invoice,
   InvoiceLine,
+  PaymentTerms,
   ServicePackage,
 } from "../lib/types";
 import { syncStatusLabel } from "../lib/cloudConfig";
@@ -116,10 +121,7 @@ export function Admin() {
           packages: parsed.packages!,
           addOns: mergeMissingDefaultAddOns(parsed.addOns!),
           customers: parsed.customers!,
-          invoices: parsed.invoices!.map((invoice) => ({
-            ...invoice,
-            poNumber: invoice.poNumber ?? "",
-          })),
+          invoices: parsed.invoices!.map((invoice) => normalizeInvoice(invoice)),
         }));
         setBackupMessage(
           `Imported ${parsed.invoices!.length} invoice(s) and other admin data.`,
@@ -822,6 +824,7 @@ function InvoicesPanel({
       ],
       notes: DEFAULT_INVOICE_NOTES,
       status: "draft",
+      paymentTerms: "due_on_receipt",
       createdAt: new Date().toISOString().slice(0, 10),
       dueDate: new Date().toISOString().slice(0, 10),
     });
@@ -902,6 +905,7 @@ function InvoicesPanel({
                 {invoice.createdAt} · {formatMoney(invoiceTotal(invoice))}
               </span>
               <span>P.O.: {invoice.poNumber || "—"}</span>
+              <span>Terms: {paymentTermsLabel(invoice.paymentTerms)}</span>
             </div>
             <div className="admin-invoice-card__actions">
               <button
@@ -909,8 +913,7 @@ function InvoicesPanel({
                 className="btn btn--outline"
                 onClick={() =>
                   setDraft({
-                    ...invoice,
-                    poNumber: invoice.poNumber ?? "",
+                    ...normalizeInvoice(invoice),
                     notes: invoice.notes || DEFAULT_INVOICE_NOTES,
                   })
                 }
@@ -967,8 +970,7 @@ function InvoicesPanel({
                     type="button"
                     onClick={() =>
                       setDraft({
-                        ...invoice,
-                        poNumber: invoice.poNumber ?? "",
+                        ...normalizeInvoice(invoice),
                         notes: invoice.notes || DEFAULT_INVOICE_NOTES,
                       })
                     }
@@ -1031,10 +1033,38 @@ function InvoicesPanel({
               <input
                 type="date"
                 value={draft.createdAt}
-                onChange={(e) =>
-                  setDraft({ ...draft, createdAt: e.target.value })
-                }
+                onChange={(e) => {
+                  const createdAt = e.target.value;
+                  setDraft({
+                    ...draft,
+                    createdAt,
+                    dueDate: dueDateForTerms(
+                      createdAt,
+                      draft.paymentTerms ?? "due_on_receipt",
+                    ),
+                  });
+                }}
               />
+            </label>
+            <label>
+              Payment terms
+              <select
+                value={draft.paymentTerms ?? "due_on_receipt"}
+                onChange={(e) => {
+                  const paymentTerms = e.target.value as PaymentTerms;
+                  setDraft({
+                    ...draft,
+                    paymentTerms,
+                    dueDate: dueDateForTerms(draft.createdAt, paymentTerms),
+                  });
+                }}
+              >
+                {PAYMENT_TERMS_OPTIONS.map((option) => (
+                  <option key={option.id} value={option.id}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
             </label>
             <label>
               Due date
@@ -1296,6 +1326,7 @@ function buildInvoiceEmail(invoice: Invoice) {
     `Please find invoice ${invoice.number} below.`,
     invoice.poNumber ? `P.O.: ${invoice.poNumber}` : null,
     `Date: ${invoice.createdAt}`,
+    `Terms: ${paymentTermsLabel(invoice.paymentTerms)}`,
     `Due: ${invoice.dueDate}`,
     `Total due: ${total}`,
     "",
@@ -1372,6 +1403,7 @@ function InvoicePrint({
             </p>
             <p>P.O.: {invoice.poNumber?.trim() ? invoice.poNumber : "—"}</p>
             <p>Date: {invoice.createdAt}</p>
+            <p>Terms: {paymentTermsLabel(invoice.paymentTerms)}</p>
             <p>Due: {invoice.dueDate}</p>
           </div>
         </header>

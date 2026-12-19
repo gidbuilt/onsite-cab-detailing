@@ -1,4 +1,41 @@
-import type { AddOn, AppData, Invoice, ServicePackage } from "./types";
+import type {
+  AddOn,
+  AppData,
+  Invoice,
+  PaymentTerms,
+  ServicePackage,
+} from "./types";
+
+export const PAYMENT_TERMS_OPTIONS: { id: PaymentTerms; label: string }[] = [
+  { id: "due_on_receipt", label: "Due on receipt" },
+  { id: "net_15", label: "Net 15" },
+  { id: "net_30", label: "Net 30" },
+  { id: "net_60", label: "Net 60" },
+];
+
+export function paymentTermsLabel(terms: PaymentTerms | undefined) {
+  return (
+    PAYMENT_TERMS_OPTIONS.find((item) => item.id === terms)?.label ??
+    "Due on receipt"
+  );
+}
+
+export function dueDateForTerms(invoiceDate: string, terms: PaymentTerms) {
+  const days =
+    terms === "net_15" ? 15 : terms === "net_30" ? 30 : terms === "net_60" ? 60 : 0;
+  const date = new Date(`${invoiceDate}T12:00:00`);
+  if (Number.isNaN(date.getTime())) return invoiceDate;
+  date.setDate(date.getDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
+export function normalizeInvoice(invoice: Invoice): Invoice {
+  return {
+    ...invoice,
+    poNumber: invoice.poNumber ?? "",
+    paymentTerms: invoice.paymentTerms ?? "due_on_receipt",
+  };
+}
 
 export type { AppData };
 
@@ -122,10 +159,7 @@ export function loadData(): AppData {
       ),
       customers: Array.isArray(parsed.customers) ? parsed.customers : [],
       invoices: Array.isArray(parsed.invoices)
-        ? parsed.invoices.map((invoice) => ({
-            ...invoice,
-            poNumber: invoice.poNumber ?? "",
-          }))
+        ? parsed.invoices.map((invoice) => normalizeInvoice(invoice))
         : [],
     };
   } catch {
