@@ -6,7 +6,7 @@ import { useAppData } from "../lib/useAppData";
 export function Services() {
   const { data } = useAppData();
   const packages = data.packages;
-  const addOns = data.addOns;
+  const addOns = data.addOns.filter((item) => !item.invoiceOnly);
 
   return (
     <>

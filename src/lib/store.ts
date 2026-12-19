@@ -73,7 +73,27 @@ export const defaultAddOns: AddOn[] = [
     price: null,
     priceLabel: "Quoted before work begins",
   },
+  {
+    id: "travel",
+    name: "Travel service",
+    price: null,
+    priceLabel: "Set on invoice",
+    invoiceOnly: true,
+  },
+  {
+    id: "supplies",
+    name: "Consumable supplies",
+    price: null,
+    priceLabel: "Set on invoice",
+    invoiceOnly: true,
+  },
 ];
+
+export function mergeMissingDefaultAddOns(addOns: AddOn[]): AddOn[] {
+  const ids = new Set(addOns.map((item) => item.id));
+  const missing = defaultAddOns.filter((item) => !ids.has(item.id));
+  return missing.length > 0 ? [...addOns, ...structuredClone(missing)] : addOns;
+}
 
 export function emptyData(): AppData {
   return {
@@ -95,10 +115,11 @@ export function loadData(): AppData {
         Array.isArray(parsed.packages) && parsed.packages.length > 0
           ? parsed.packages
           : base.packages,
-      addOns:
+      addOns: mergeMissingDefaultAddOns(
         Array.isArray(parsed.addOns) && parsed.addOns.length > 0
           ? parsed.addOns
           : base.addOns,
+      ),
       customers: Array.isArray(parsed.customers) ? parsed.customers : [],
       invoices: Array.isArray(parsed.invoices)
         ? parsed.invoices.map((invoice) => ({

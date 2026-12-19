@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useSyncExternalStore } from "react";
 import { isCloudConfigured, type SyncStatus } from "./cloudConfig";
-import { loadData, saveData, STORAGE_KEY, type AppData } from "./store";
+import {
+  loadData,
+  mergeMissingDefaultAddOns,
+  saveData,
+  STORAGE_KEY,
+  type AppData,
+} from "./store";
 
 let snapshot = loadData();
 let snapshotRaw = localStorage.getItem(STORAGE_KEY);
@@ -126,16 +132,25 @@ function startCloudSync() {
           return;
         }
 
-        const key = dataKey(remote);
-        if (key === lastPushedKey || key === dataKey(snapshot)) {
+        const merged: AppData = {
+          ...remote,
+          addOns: mergeMissingDefaultAddOns(remote.addOns),
+        };
+        const addedDefaults = merged.addOns.length !== remote.addOns.length;
+        const key = dataKey(merged);
+        if (!addedDefaults && (key === lastPushedKey || key === dataKey(snapshot))) {
           cloudReady = true;
           setSyncStatus(navigator.onLine ? "synced" : "offline");
           return;
         }
 
         cloudReady = true;
-        saveData(remote);
-        snapshot = remote;
+        if (addedDefaults) {
+          applyLocal(merged, { persistCloud: true });
+          return;
+        }
+        saveData(merged);
+        snapshot = merged;
         snapshotRaw = localStorage.getItem(STORAGE_KEY);
         setSyncStatus(navigator.onLine ? "synced" : "offline");
         emit();

@@ -16,6 +16,8 @@ export type AddOn = {
   name: string;
   price: number | null;
   priceLabel?: string;
+  /** Hidden from the public site; used on invoices with a flexible price. */
+  invoiceOnly?: boolean;
 };
 
 export type Customer = {

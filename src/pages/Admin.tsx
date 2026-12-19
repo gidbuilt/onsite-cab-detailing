@@ -6,6 +6,7 @@ import { isAdminAuthed, loginAdmin, logoutAdmin } from "../lib/auth";
 import {
   formatMoney,
   invoiceTotal,
+  mergeMissingDefaultAddOns,
   nextInvoiceNumber,
   uid,
   type AppData,
@@ -113,7 +114,7 @@ export function Admin() {
         }
         update(() => ({
           packages: parsed.packages!,
-          addOns: parsed.addOns!,
+          addOns: mergeMissingDefaultAddOns(parsed.addOns!),
           customers: parsed.customers!,
           invoices: parsed.invoices!.map((invoice) => ({
             ...invoice,
@@ -535,10 +536,13 @@ function AddOnsPanel({
         <tbody>
           {addOns.map((item) => (
             <tr key={item.id}>
-              <td>{item.name}</td>
+              <td>
+                {item.name}
+                {item.invoiceOnly ? " · Invoice only" : ""}
+              </td>
               <td>
                 {item.price == null
-                  ? item.priceLabel || "Quoted"
+                  ? item.priceLabel || "Flexible"
                   : formatMoney(item.price)}
               </td>
               <td className="admin-table__actions">
@@ -1077,7 +1081,7 @@ function InvoicesPanel({
                   defaultValue=""
                   onChange={(e) => {
                     const addon = addOns.find((item) => item.id === e.target.value);
-                    if (!addon || addon.price == null) return;
+                    if (!addon) return;
                     setDraft({
                       ...draft,
                       lines: [
@@ -1086,7 +1090,7 @@ function InvoicesPanel({
                           id: uid("line"),
                           description: addon.name,
                           quantity: 1,
-                          unitPrice: addon.price,
+                          unitPrice: addon.price ?? 0,
                         },
                       ],
                     });
@@ -1094,14 +1098,63 @@ function InvoicesPanel({
                   }}
                 >
                   <option value="">Add add-on…</option>
-                  {addOns
-                    .filter((item) => item.price != null)
-                    .map((addon) => (
-                      <option key={addon.id} value={addon.id}>
-                        {addon.name}
-                      </option>
-                    ))}
+                  {addOns.map((addon) => (
+                    <option key={addon.id} value={addon.id}>
+                      {addon.name}
+                      {addon.price == null ? " (set price)" : ""}
+                    </option>
+                  ))}
                 </select>
+                <button
+                  type="button"
+                  className="btn btn--outline"
+                  onClick={() => {
+                    const travel =
+                      addOns.find((item) => item.id === "travel") ?? {
+                        name: "Travel service",
+                        price: null,
+                      };
+                    setDraft({
+                      ...draft,
+                      lines: [
+                        ...draft.lines,
+                        {
+                          id: uid("line"),
+                          description: travel.name,
+                          quantity: 1,
+                          unitPrice: travel.price ?? 0,
+                        },
+                      ],
+                    });
+                  }}
+                >
+                  Travel
+                </button>
+                <button
+                  type="button"
+                  className="btn btn--outline"
+                  onClick={() => {
+                    const supplies =
+                      addOns.find((item) => item.id === "supplies") ?? {
+                        name: "Consumable supplies",
+                        price: null,
+                      };
+                    setDraft({
+                      ...draft,
+                      lines: [
+                        ...draft.lines,
+                        {
+                          id: uid("line"),
+                          description: supplies.name,
+                          quantity: 1,
+                          unitPrice: supplies.price ?? 0,
+                        },
+                      ],
+                    });
+                  }}
+                >
+                  Supplies
+                </button>
                 <button
                   type="button"
                   className="btn btn--outline"
