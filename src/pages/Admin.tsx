@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
@@ -796,10 +796,16 @@ function InvoicesPanel({
 }) {
   const [draft, setDraft] = useState<Invoice | null>(null);
   const [printId, setPrintId] = useState<string | null>(null);
+  const formRef = useRef<HTMLFormElement>(null);
   const printInvoice = useMemo(
     () => invoices.find((item) => item.id === printId) ?? null,
     [invoices, printId],
   );
+
+  useEffect(() => {
+    if (!draft) return;
+    formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [draft?.id]);
 
   function startNew() {
     const customer = customers[0];
@@ -898,112 +904,8 @@ function InvoicesPanel({
         </p>
       ) : null}
 
-      <div className="admin-invoice-cards">
-        {invoices.map((invoice) => (
-          <article className="admin-invoice-card" key={invoice.id}>
-            <div className="admin-invoice-card__main">
-              <strong>{invoice.number}</strong>
-              <span>{invoice.customerName}</span>
-              <span>
-                {invoice.createdAt} · {formatMoney(invoiceTotal(invoice))}
-              </span>
-              <span>P.O.: {invoice.poNumber || "—"}</span>
-              <span>Machine ID: {invoice.machineId || "—"}</span>
-              <span>Terms: {paymentTermsLabel(invoice.paymentTerms)}</span>
-            </div>
-            <div className="admin-invoice-card__actions">
-              <button
-                type="button"
-                className="btn btn--outline"
-                onClick={() =>
-                  setDraft({
-                    ...normalizeInvoice(invoice),
-                    notes: invoice.notes || DEFAULT_INVOICE_NOTES,
-                  })
-                }
-              >
-                Edit
-              </button>
-              <button
-                type="button"
-                className="btn btn--primary"
-                onClick={() => setPrintId(invoice.id)}
-              >
-                Generate PDF
-              </button>
-              <button
-                type="button"
-                className="btn btn--ghost is-danger"
-                onClick={() =>
-                  onChange(invoices.filter((item) => item.id !== invoice.id))
-                }
-              >
-                Delete
-              </button>
-            </div>
-          </article>
-        ))}
-      </div>
-
-      <Table>
-        <thead>
-          <tr>
-            <th>Number</th>
-            <th>P.O.</th>
-            <th>Machine ID</th>
-            <th>Customer</th>
-            <th>Date</th>
-            <th>Total</th>
-            <th />
-          </tr>
-        </thead>
-        <tbody>
-          {invoices.length === 0 ? (
-            <tr>
-              <td colSpan={7}>No invoices yet.</td>
-            </tr>
-          ) : (
-            invoices.map((invoice) => (
-              <tr key={invoice.id}>
-                <td>{invoice.number}</td>
-                <td>{invoice.poNumber || "—"}</td>
-                <td>{invoice.machineId || "—"}</td>
-                <td>{invoice.customerName}</td>
-                <td>{invoice.createdAt}</td>
-                <td>{formatMoney(invoiceTotal(invoice))}</td>
-                <td className="admin-table__actions">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setDraft({
-                        ...normalizeInvoice(invoice),
-                        notes: invoice.notes || DEFAULT_INVOICE_NOTES,
-                      })
-                    }
-                  >
-                    Edit
-                  </button>
-                  <button type="button" onClick={() => setPrintId(invoice.id)}>
-                    Generate PDF
-                  </button>
-                  <button
-                    type="button"
-                    className="is-danger"
-                    onClick={() =>
-                      onChange(invoices.filter((item) => item.id !== invoice.id))
-                    }
-                  >
-                    Delete
-                  </button>
-                </td>
-              </tr>
-            ))
-          )}
-        </tbody>
-      </Table>
-
       {draft ? (
-        <form className="admin-form" onSubmit={save}>
+        <form ref={formRef} className="admin-form" onSubmit={save}>
           <h3>
             {invoices.some((item) => item.id === draft.id) ? "Edit" : "New"}{" "}
             invoice {draft.number}
@@ -1311,6 +1213,110 @@ function InvoicesPanel({
           <FormActions onCancel={() => setDraft(null)} submitLabel="Save invoice" />
         </form>
       ) : null}
+
+      <div className="admin-invoice-cards">
+        {invoices.map((invoice) => (
+          <article className="admin-invoice-card" key={invoice.id}>
+            <div className="admin-invoice-card__main">
+              <strong>{invoice.number}</strong>
+              <span>{invoice.customerName}</span>
+              <span>
+                {invoice.createdAt} · {formatMoney(invoiceTotal(invoice))}
+              </span>
+              <span>P.O.: {invoice.poNumber || "—"}</span>
+              <span>Machine ID: {invoice.machineId || "—"}</span>
+              <span>Terms: {paymentTermsLabel(invoice.paymentTerms)}</span>
+            </div>
+            <div className="admin-invoice-card__actions">
+              <button
+                type="button"
+                className="btn btn--outline"
+                onClick={() =>
+                  setDraft({
+                    ...normalizeInvoice(invoice),
+                    notes: invoice.notes || DEFAULT_INVOICE_NOTES,
+                  })
+                }
+              >
+                Edit
+              </button>
+              <button
+                type="button"
+                className="btn btn--primary"
+                onClick={() => setPrintId(invoice.id)}
+              >
+                Generate PDF
+              </button>
+              <button
+                type="button"
+                className="btn btn--ghost is-danger"
+                onClick={() =>
+                  onChange(invoices.filter((item) => item.id !== invoice.id))
+                }
+              >
+                Delete
+              </button>
+            </div>
+          </article>
+        ))}
+      </div>
+
+      <Table>
+        <thead>
+          <tr>
+            <th>Number</th>
+            <th>P.O.</th>
+            <th>Machine ID</th>
+            <th>Customer</th>
+            <th>Date</th>
+            <th>Total</th>
+            <th />
+          </tr>
+        </thead>
+        <tbody>
+          {invoices.length === 0 ? (
+            <tr>
+              <td colSpan={7}>No invoices yet.</td>
+            </tr>
+          ) : (
+            invoices.map((invoice) => (
+              <tr key={invoice.id}>
+                <td>{invoice.number}</td>
+                <td>{invoice.poNumber || "—"}</td>
+                <td>{invoice.machineId || "—"}</td>
+                <td>{invoice.customerName}</td>
+                <td>{invoice.createdAt}</td>
+                <td>{formatMoney(invoiceTotal(invoice))}</td>
+                <td className="admin-table__actions">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setDraft({
+                        ...normalizeInvoice(invoice),
+                        notes: invoice.notes || DEFAULT_INVOICE_NOTES,
+                      })
+                    }
+                  >
+                    Edit
+                  </button>
+                  <button type="button" onClick={() => setPrintId(invoice.id)}>
+                    Generate PDF
+                  </button>
+                  <button
+                    type="button"
+                    className="is-danger"
+                    onClick={() =>
+                      onChange(invoices.filter((item) => item.id !== invoice.id))
+                    }
+                  >
+                    Delete
+                  </button>
+                </td>
+              </tr>
+            ))
+          )}
+        </tbody>
+      </Table>
 
       {printInvoice ? (
         <InvoicePrint

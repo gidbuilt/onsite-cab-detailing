@@ -35,6 +35,8 @@ export function normalizeInvoice(invoice: Invoice): Invoice {
     poNumber: invoice.poNumber ?? "",
     machineId: invoice.machineId ?? "",
     paymentTerms: invoice.paymentTerms ?? "due_on_receipt",
+    lines: Array.isArray(invoice.lines) ? invoice.lines : [],
+    notes: invoice.notes ?? "",
   };
 }
 
