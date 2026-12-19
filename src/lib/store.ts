@@ -33,6 +33,7 @@ export function normalizeInvoice(invoice: Invoice): Invoice {
   return {
     ...invoice,
     poNumber: invoice.poNumber ?? "",
+    machineId: invoice.machineId ?? "",
     paymentTerms: invoice.paymentTerms ?? "due_on_receipt",
   };
 }

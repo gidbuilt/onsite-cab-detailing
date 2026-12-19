@@ -812,6 +812,7 @@ function InvoicesPanel({
       customerEmail: customer?.email ?? "",
       customerAddress: customer?.address ?? "",
       poNumber: "",
+      machineId: "",
       lines: [
         {
           id: uid("line"),
@@ -853,6 +854,8 @@ function InvoicesPanel({
     const cleaned: Invoice = {
       ...draft,
       customerName: draft.customerName.trim(),
+      poNumber: draft.poNumber?.trim() ?? "",
+      machineId: draft.machineId?.trim() ?? "",
       lines: draft.lines.filter((line) => line.description.trim()),
     };
     const exists = invoices.some((item) => item.id === cleaned.id);
@@ -905,6 +908,7 @@ function InvoicesPanel({
                 {invoice.createdAt} · {formatMoney(invoiceTotal(invoice))}
               </span>
               <span>P.O.: {invoice.poNumber || "—"}</span>
+              <span>Machine ID: {invoice.machineId || "—"}</span>
               <span>Terms: {paymentTermsLabel(invoice.paymentTerms)}</span>
             </div>
             <div className="admin-invoice-card__actions">
@@ -946,6 +950,7 @@ function InvoicesPanel({
           <tr>
             <th>Number</th>
             <th>P.O.</th>
+            <th>Machine ID</th>
             <th>Customer</th>
             <th>Date</th>
             <th>Total</th>
@@ -955,13 +960,14 @@ function InvoicesPanel({
         <tbody>
           {invoices.length === 0 ? (
             <tr>
-              <td colSpan={6}>No invoices yet.</td>
+              <td colSpan={7}>No invoices yet.</td>
             </tr>
           ) : (
             invoices.map((invoice) => (
               <tr key={invoice.id}>
                 <td>{invoice.number}</td>
                 <td>{invoice.poNumber || "—"}</td>
+                <td>{invoice.machineId || "—"}</td>
                 <td>{invoice.customerName}</td>
                 <td>{invoice.createdAt}</td>
                 <td>{formatMoney(invoiceTotal(invoice))}</td>
@@ -1025,6 +1031,17 @@ function InvoicesPanel({
                   setDraft({ ...draft, poNumber: e.target.value })
                 }
                 placeholder="Customer P.O. number"
+                autoComplete="off"
+              />
+            </label>
+            <label>
+              Machine ID
+              <input
+                value={draft.machineId ?? ""}
+                onChange={(e) =>
+                  setDraft({ ...draft, machineId: e.target.value })
+                }
+                placeholder="Unit / machine ID"
                 autoComplete="off"
               />
             </label>
@@ -1325,6 +1342,7 @@ function buildInvoiceEmail(invoice: Invoice) {
     "",
     `Please find invoice ${invoice.number} below.`,
     invoice.poNumber ? `P.O.: ${invoice.poNumber}` : null,
+    invoice.machineId ? `Machine ID: ${invoice.machineId}` : null,
     `Date: ${invoice.createdAt}`,
     `Terms: ${paymentTermsLabel(invoice.paymentTerms)}`,
     `Due: ${invoice.dueDate}`,
@@ -1402,6 +1420,10 @@ function InvoicePrint({
               <strong>{invoice.number}</strong>
             </p>
             <p>P.O.: {invoice.poNumber?.trim() ? invoice.poNumber : "—"}</p>
+            <p>
+              Machine ID:{" "}
+              {invoice.machineId?.trim() ? invoice.machineId : "—"}
+            </p>
             <p>Date: {invoice.createdAt}</p>
             <p>Terms: {paymentTermsLabel(invoice.paymentTerms)}</p>
             <p>Due: {invoice.dueDate}</p>

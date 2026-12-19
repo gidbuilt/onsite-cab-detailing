@@ -52,6 +52,7 @@ export type Invoice = {
   id: string;
   number: string;
   poNumber: string;
+  machineId: string;
   customerId: string;
   customerName: string;
   customerPhone: string;
